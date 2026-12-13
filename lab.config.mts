@@ -17,7 +17,7 @@ export default {
   // The logo's colours: its deep teal on white, its cyan on the dark theme
   accent: { light: '#06717d', dark: '#83e9e6' },
 
-  pinout: { boards: [{ key: 'devkits3', label: 'ESP32-S3 (kit)' }, { key: 'devkitv1', label: 'DevKit V1' }, { key: 'waveshare-c6', label: 'Waveshare C6' }, { key: 'devkitc1', label: 'DevKitC-1 (C6)' }], width: 1600 } as null | { boards: { key: string; label: string }[]; width: number },
+  pinout: { boards: [{ key: 'devkitv1', label: 'ESP32 DevKit V1 (kit)' }], width: 1600 } as null | { boards: { key: string; label: string }[]; width: number },
 
   manual: null as string | null,
 
@@ -35,13 +35,8 @@ export default {
   ] as Link[],
 
   docs: [
-    { text: 'ESP32-S3-DevKitC-1 user guide', link: 'https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide_v1.1.html' },
-    { text: 'ESP32-S3 datasheet (PDF)', link: 'https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf' },
-    { text: 'DRV8833 datasheet (PDF)', link: 'https://www.ti.com/lit/ds/symlink/drv8833.pdf' },
+    { text: 'L298 datasheet (PDF)', link: 'https://www.st.com/resource/en/datasheet/l298.pdf' },
     { text: 'MPU-6050 register map (PDF)', link: 'https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Register-Map1.pdf' },
-    { text: 'Waveshare ESP32-C6-DEV-KIT-N8 wiki', link: 'https://www.waveshare.com/wiki/ESP32-C6-DEV-KIT-N8' },
-    { text: 'ESP32-C6-DevKitC-1 user guide', link: 'https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c6/esp32-c6-devkitc-1/user_guide.html' },
-    { text: 'ESP32-C6 datasheet (PDF)', link: 'https://www.espressif.com/sites/default/files/documentation/esp32-c6_datasheet_en.pdf' },
     { text: 'ESP32 datasheet (PDF)', link: 'https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf' },
   ] as Link[],
 }

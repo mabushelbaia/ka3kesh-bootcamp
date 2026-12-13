@@ -13,23 +13,23 @@ You build a two-wheeled robot that stands up on its own. It works like balancing
 | --- | --- | --- |
 | **Sense** | MPU6050 gyroscope and accelerometer | How far the robot leans, and how fast. |
 | | Encoders on the motors | How far and how fast the wheels turn. |
-| **Think** | ESP32-S3 | Reads the sensors 200 times a second and uses PID to decide how hard to drive the motors. |
-| **Act** | DRV8833 driver and two N20 motors | Drive the wheels forward or backward to catch the robot. |
+| **Think** | ESP32-WROOM-32 | Reads the sensors 200 times a second and uses PID to decide how hard to drive the motors. |
+| **Act** | L298N driver and two N20 motors | Drive the wheels forward or backward to catch the robot. |
 | **Body** | 3D-printed frame | Shelves you can move up or down. |
 
 ## Parts in your kit
 
 | Part | Qty | Job |
 | --- | --- | --- |
-| ESP32-S3-DevKitC-1 (two USB-C ports) | 1 | The brain. [Pinout](./pinout) |
+| ESP32-WROOM-32 DevKit | 1 | The brain. [Pinout](./pinout) |
 | MPU6050 (GY-521 board) | 1 | Gyroscope and accelerometer: measures the tilt |
-| DRV8833 motor driver | 1 | Lets the ESP32 control the motors safely |
+| L298N motor driver | 1 | Lets the ESP32 control the motors safely |
 | N20 motor with encoder | 2 | Drive the wheels and count their turns |
-| 18650 batteries and a 2S holder with a switch | 2 + 1 | 7.4 V for the motors |
+| 18650 batteries and a 2S holder with a switch | 2 + 1 | Motor supply candidate; verify voltage and current ratings |
 | Mini breadboard | 1 | Shares 3V3 and GND between the parts |
 | Jumper wires | ~30 | Connections |
 | 3D-printed parts, M3 screws and nuts | 1 set | The robot's body |
-| USB-C data cable | 1 | Laptop to ESP32 |
+| USB data cable matching the board | 1 | Laptop to ESP32 |
 
 ## Safety rules
 
@@ -37,8 +37,10 @@ You build a two-wheeled robot that stands up on its own. It works like balancing
 - Never connect more than 3.3 V to the 3V3 pin or to any GPIO pin.
 - Check battery + and − twice before you plug it in.
 - Power the motors from the battery through the driver, never through the ESP32.
-- Sensors and encoders go on 3V3, never 5 V.
+- Use 3.3 V compatible sensor and encoder signals; verify encoder supply requirements.
 :::
+
+Remove ENA and ENB jumpers for PWM. Verify the L298N 5V-EN regulator jumper and logic supply for the actual module. Check the driver footprint, heatsink clearance and mounting before printing or assembling the shelf. The existing dimensions below are not a verified L298N fit.
 
 ## The 3D-printed parts
 

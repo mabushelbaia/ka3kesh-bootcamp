@@ -41,9 +41,9 @@ The **error** is how far the robot is from upright. The motor power is the sum o
 
 Before balancing, make sure the wheels drive **under** the fall. The test pushes the wheels in proportion to the tilt, gently.
 
-[![The full wiring: motors, encoders, driver, MPU6050 and battery on the ESP32-S3](/images/handbook/wiring-full.webp)](/images/handbook/wiring-full.webp){target="_blank"}
+[![The full wiring: motors, encoders, driver, MPU6050 and battery on the ESP32-WROOM-32](/images/handbook/wiring-gyro-l298n.webp)](/images/handbook/wiring-gyro-l298n.webp){target="_blank"}
 
-1. Everything from Day 1 is wired, as in the diagram. Battery connected. **Hold the robot firmly in your hand.**
+1. Everything from Day 1 is wired, as in the diagram. Battery connected. **Support the robot securely with wheels clear of the surface; keep a physical power disconnect accessible.**
 2. Set `ANGLE_DIR` to the value you found in the [gyro test](./exp4-gyro).
 3. Upload, and keep it upright and still for 2 s while it calibrates.
 4. Tilt the FRONT down, then the BACK down.
@@ -55,22 +55,22 @@ FRONT down: the wheels drive forward. BACK down: the wheels drive backward. Upri
 :::
 
 ::: warning If not
-The wheels go the opposite way: set `MOTOR_DIR = -1`, here **and** in the robot code.
+The wheels go the opposite way: flip `MOTOR_DIR` (1 to -1 or vice versa), here **and** in the robot code.
 :::
 
 ### Step 2: Upload the robot code
 
-Set the values at the top of the sketch to what your tests found, then upload it.
+Set the values at the top of the sketch to what your tests found, then upload it. Use the same MOTOR_DIR and ANGLE_DIR in both sketches. Verify each encoder counts forward positively; if one is reversed, correct its ISR sign before using ENC_DIR. Remove ENA/ENB jumpers. The gains are unvalidated starting values, not guaranteed stable.
 
 | Setting | Value | What it does |
 | --- | --- | --- |
-| `MIN_PWM` | 150 | The lowest motor power when moving: the N20's dead zone |
-| `MOTOR_DIR` | −1 | Flip it if the wheels drive away from the fall |
+| `MIN_PWM` | 150 (provisional) | The lowest motor power when moving: measure the actual dead zone from Session 2 |
+| `MOTOR_DIR` | 1 (verify) | Flip it if the wheels drive away from the fall |
 | `ANGLE_DIR` | 1 | Flip it if the angle goes negative when the front tilts down |
 | `ENC_DIR` | 1 | Push the robot forward by hand: *Drift from start* must go up, else set −1 |
 | `FALL_ANGLE` | 35° | The motors cut out past this tilt |
 | `MAX_LEAN` | 6° | The most the outer loop can shift the target |
-| `Kp`, `Ki`, `Kd` | 20, 0, 0.6 | Starting gains; tune them live on the dashboard |
+| `Kp`, `Ki`, `Kd` | 20, 0, 0.6 | Provisional gains; retune for the L298N and actual robot |
 | `Kv`, `Kx` | 1.0, 0.2 | Stay-in-place gains; tune them live on the dashboard |
 
 <<< @/snippets/handbook/balance_robot.ino{cpp} [balance_robot.ino]
@@ -89,9 +89,9 @@ The robot code listens on Serial for one-line commands; the [dashboard](./exp6-t
 ### Step 3: Start the robot
 
 1. Hold it still while it powers on: the gyro calibrates for 1 s.
-2. Open the dashboard, hold the robot balanced, and press **Set upright = 0**.
-3. Press **START motors**. The **space bar** is the emergency stop.
-4. If it falls past 35°, the motors cut out. Stand it up by hand and it restarts.
+2. Open the dashboard, hold the robot balanced, and press **Set upright = 0** while motors are stopped.
+3. Press **START motors**. The **space bar** sends a software stop; keep a physical motor power disconnect accessible.
+4. If it falls past 35°, the motors cut out. Stand it up by hand and press START again; it does not restart automatically.
 
 ## Task
 

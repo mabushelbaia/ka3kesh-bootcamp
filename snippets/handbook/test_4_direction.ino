@@ -11,43 +11,60 @@
 // If it is the opposite: set MOTOR_DIR = -1 below (and in the main sketch).
 // Use the ANGLE_DIR you found in TEST 3.
 //
-// Board: ESP32S3 Dev Module   |   Serial Monitor 115200
+// Board: ESP32 Dev Module   |   Serial Monitor 115200
 // =====================================================================
 
 #include <Wire.h>
 float ANGLE_DIR = 1;      // from TEST 3
 int   MOTOR_DIR = 1;      // flip to -1 if wheels run the wrong way
 
-const int AIN1 = 4, AIN2 = 5, BIN1 = 6, BIN2 = 7;
-const int SDA_PIN = 8, SCL_PIN = 9, MPU = 0x68;
+const int ENA=25, IN1=26, IN2=27, ENB=14, IN3=18, IN4=19;
+const int SDA_PIN = 21, SCL_PIN = 22, MPU = 0x68;
 const float GAIN = 6;          // gentle: PWM per degree
 const float DEAD = 3;          // +-3 deg counts as upright
 const float MAX_ANGLE = 40;    // stop past this
 
 float angle = 0, bias = 0, upright = 0;
 
-void mpuWrite(uint8_t r, uint8_t v) { Wire.beginTransmission(MPU); Wire.write(r); Wire.write(v); Wire.endTransmission(); }
+void sensorFault();
+void mpuWrite(uint8_t r, uint8_t v) { Wire.beginTransmission(MPU); Wire.write(r); Wire.write(v); if (Wire.endTransmission() != 0) sensorFault(); }
 void readMPU(float &ay, float &az, float &gx) {
-  Wire.beginTransmission(MPU); Wire.write(0x3B); Wire.endTransmission(false);
-  Wire.requestFrom(MPU, 14);
+  Wire.beginTransmission(MPU); Wire.write(0x3B); if (Wire.endTransmission(false) != 0) sensorFault();
+  if (Wire.requestFrom((uint8_t)MPU, (size_t)14) != 14) sensorFault();
   int16_t d[7];
-  for (int i = 0; i < 7; i++) d[i] = (Wire.read() << 8) | Wire.read();
+  for (int i = 0; i < 7; i++) { int hi = Wire.read(); d[i] = (hi << 8) | Wire.read(); }
   ay = d[1]; az = d[2]; gx = d[4] / 65.5;
 }
-void setMotor(int in1, int in2, int pwm) {
+void setMotor(int en, int in1, int in2, int pwm) {
   pwm = constrain(pwm, -255, 255);
-  if (pwm > 0)      { ledcWrite(in1, pwm); ledcWrite(in2, 0); }
-  else if (pwm < 0) { ledcWrite(in1, 0);   ledcWrite(in2, -pwm); }
-  else              { ledcWrite(in1, 0);   ledcWrite(in2, 0); }
+  if (pwm == 0 || digitalRead(in1) != (pwm > 0) || digitalRead(in2) != (pwm < 0)) {
+    ledcWrite(en, 0);
+    digitalWrite(in1, pwm > 0 ? HIGH : LOW);
+    digitalWrite(in2, pwm < 0 ? HIGH : LOW);
+  }
+  ledcWrite(en, abs(pwm));
 }
-void drive(int pwm) { pwm *= MOTOR_DIR; setMotor(AIN1, AIN2, pwm); setMotor(BIN1, BIN2, -pwm); }
+void initMotors() {
+  for (int p : {ENA, ENB, IN1, IN2, IN3, IN4}) { pinMode(p, OUTPUT); digitalWrite(p, LOW); }
+  if (!ledcAttach(ENA, 20000, 8) || !ledcAttach(ENB, 20000, 8)) {
+    Serial.println("PWM setup failed"); while (true) delay(100);
+  }
+}
+void sensorFault() {
+  ledcWrite(ENA, 0); ledcWrite(ENB, 0);
+  Serial.println("I2C fault: motors off; disconnect motor power and reset.");
+  while (true) delay(100);
+}
+
+void drive(int pwm) { pwm *= MOTOR_DIR; setMotor(ENA, IN1, IN2, pwm); setMotor(ENB, IN3, IN4, -pwm); }
 
 void setup() {
   Serial.begin(115200);
+  initMotors();
   delay(1500);
   Wire.begin(SDA_PIN, SCL_PIN); Wire.setClock(400000);
   mpuWrite(0x6B, 0); mpuWrite(0x1A, 3); mpuWrite(0x1B, 0x08); mpuWrite(0x1C, 0);
-  for (int p : {AIN1, AIN2, BIN1, BIN2}) ledcAttach(p, 20000, 8);
+  
   drive(0);
 
   Serial.println("\n========== TEST 4: DIRECTION ==========");

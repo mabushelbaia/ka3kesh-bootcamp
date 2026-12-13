@@ -1,19 +1,19 @@
 // =====================================================================
 // ESP32 Balancing Robot - PID + stay-in-place (encoder) control
-// Hardware: ESP32-S3 DevKitC-1, MPU6050, DRV8833, 2x N20 motors w/ encoder
+// Hardware: ESP32-WROOM-32 DevKit, MPU6050, L298N, 2x N20 motors w/ encoder
 // Control: USB cable -> web page (pid_dashboard.html) using Web Serial
 // Arduino-ESP32 core 3.x (uses ledcAttach / ledcWrite(pin, duty))
 // =====================================================================
 //
-// BOARD: ESP32-S3 DevKitC-1 (the one with 2x USB-C)
-// Arduino IDE: Tools > Board > "ESP32S3 Dev Module"
-// Plug the cable into the port marked "UART" (or "COM").
+// BOARD: ESP32-WROOM-32 DevKit
+// Arduino IDE: Tools > Board > "ESP32 Dev Module"
+// Use the board's USB data port.
 //
 // PINOUT
-// MPU6050   VCC -> 3V3   GND -> GND   SDA -> GPIO8   SCL -> GPIO9
-// DRV8833   AIN1 -> GPIO4  AIN2 -> GPIO5    BIN1 -> GPIO6  BIN2 -> GPIO7
+// MPU6050   VCC -> 3V3   GND -> GND   SDA -> GPIO21   SCL -> GPIO22
+// L298N   ENA/IN1/IN2 -> GPIO25/26/27; ENB/IN3/IN4 -> GPIO14/18/19
 //           VM -> battery +   GND -> battery - AND ESP32 GND
-// Encoders  Left: A -> GPIO15  B -> GPIO16    Right: A -> GPIO17  B -> GPIO18
+// Encoders  Left: A -> GPIO32  B -> GPIO33    Right: A -> GPIO16  B -> GPIO17
 //           VCC -> 3V3   GND -> GND
 //
 // HOW IT STAYS IN PLACE
@@ -26,11 +26,10 @@
 #include <Wire.h>
 
 // ---------- pins ----------
-const int AIN1 = 4, AIN2 = 5;       // left motor
-const int BIN1 = 6, BIN2 = 7;       // right motor
-const int ENC_L_A = 15, ENC_L_B = 16;
-const int ENC_R_A = 17, ENC_R_B = 18;
-const int SDA_PIN = 8, SCL_PIN = 9;
+const int ENA=25, IN1=26, IN2=27, ENB=14, IN3=18, IN4=19;
+const int ENC_L_A = 32, ENC_L_B = 33;
+const int ENC_R_A = 16, ENC_R_B = 17;
+const int SDA_PIN = 21, SCL_PIN = 22;
 const int MPU = 0x68;
 
 // ---------- angle PID (changed live from the web page) ----------
@@ -54,7 +53,7 @@ const int   MIN_PWM    = 150;    // N20 dead zone: below this the motor won't tu
 const float FALL_ANGLE = 35;     // motors off past this tilt
 const float ALPHA      = 0.98;   // complementary filter (trust gyro 98%)
 const uint32_t LOOP_US = 5000;   // 200 Hz control loop
-int   MOTOR_DIR = -1;
+int   MOTOR_DIR = 1;
 float ANGLE_DIR = 1;
 
 // ---------- state ----------
@@ -62,7 +61,7 @@ volatile long encL = 0, encR = 0;
 float angle = 0, gyroBias = 0, integ = 0;
 float P = 0, I = 0, D = 0, out = 0;
 bool fallen = true;
-long posHome = 0;                // encoder position where balancing started
+float posHome = 0;                // encoder position where balancing started
 float pos = 0, speedF = 0;       // position (counts) and speed (counts/s)
 float lean = 0;                  // target shift from the outer loop (deg)
 
@@ -73,34 +72,50 @@ long wheelPos() { return ((encL + encR) / 2) * ENC_DIR; }
 void resetHome() { posHome = wheelPos(); speedF = 0; lean = 0; }
 
 // ---------- MPU6050 (no library needed) ----------
+void sensorFault();
 void mpuWrite(uint8_t reg, uint8_t val) {
-  Wire.beginTransmission(MPU); Wire.write(reg); Wire.write(val); Wire.endTransmission();
+  Wire.beginTransmission(MPU); Wire.write(reg); Wire.write(val); if (Wire.endTransmission() != 0) sensorFault();
 }
 
 void readMPU(float &ay, float &az, float &gx) {
-  Wire.beginTransmission(MPU); Wire.write(0x3B); Wire.endTransmission(false);
-  Wire.requestFrom(MPU, 14);
+  Wire.beginTransmission(MPU); Wire.write(0x3B); if (Wire.endTransmission(false) != 0) sensorFault();
+  if (Wire.requestFrom((uint8_t)MPU, (size_t)14) != 14) sensorFault();
   int16_t d[7];
-  for (int i = 0; i < 7; i++) d[i] = (Wire.read() << 8) | Wire.read();
+  for (int i = 0; i < 7; i++) { int hi = Wire.read(); d[i] = (hi << 8) | Wire.read(); }
   ay = d[1];
   az = d[2];
   gx = d[4] / 65.5;      // deg/s
 }
 
 // ---------- motors ----------
-void setMotor(int in1, int in2, int pwm) {
+void setMotor(int en, int in1, int in2, int pwm) {
   pwm = constrain(pwm, -255, 255);
-  if (pwm > 0)      { ledcWrite(in1, pwm); ledcWrite(in2, 0); }
-  else if (pwm < 0) { ledcWrite(in1, 0);   ledcWrite(in2, -pwm); }
-  else              { ledcWrite(in1, 0);   ledcWrite(in2, 0); }
+  if (pwm == 0 || digitalRead(in1) != (pwm > 0) || digitalRead(in2) != (pwm < 0)) {
+    ledcWrite(en, 0);
+    digitalWrite(in1, pwm > 0 ? HIGH : LOW);
+    digitalWrite(in2, pwm < 0 ? HIGH : LOW);
+  }
+  ledcWrite(en, abs(pwm));
 }
+void initMotors() {
+  for (int p : {ENA, ENB, IN1, IN2, IN3, IN4}) { pinMode(p, OUTPUT); digitalWrite(p, LOW); }
+  if (!ledcAttach(ENA, 20000, 8) || !ledcAttach(ENB, 20000, 8)) {
+    Serial.println("PWM setup failed"); while (true) delay(100);
+  }
+}
+void sensorFault() {
+  ledcWrite(ENA, 0); ledcWrite(ENB, 0);
+  Serial.println("I2C fault: motors off; disconnect motor power and reset.");
+  while (true) delay(100);
+}
+
 
 void drive(float u) {
   int pwm = 0;
   if (fabs(u) > 0.5) pwm = (u > 0 ? 1 : -1) * (MIN_PWM + (int)fabs(u));
   pwm *= MOTOR_DIR;
-  setMotor(AIN1, AIN2, pwm);
-  setMotor(BIN1, BIN2, -pwm);   // right motor faces the other way
+  setMotor(ENA, IN1, IN2, pwm);
+  setMotor(ENB, IN3, IN4, -pwm);   // right motor faces the other way
 }
 
 // ---------- commands ----------
@@ -111,8 +126,8 @@ void handleCommand(String c) {
   else if (c.startsWith("ki ")) { Ki = c.substring(3).toFloat(); integ = 0; }
   else if (c.startsWith("kd ")) Kd = c.substring(3).toFloat();
   else if (c.startsWith("sp ")) setpoint = c.substring(3).toFloat();
-  else if (c.startsWith("en ")) { enabled = c.substring(3).toInt() == 1; integ = 0; resetHome(); }
-  else if (c == "zero") setpoint = angle;
+  else if (c.startsWith("en ")) { enabled = c.substring(3).toInt() == 1 && fabs(angle - setpoint) < 3; integ = 0; resetHome(); if (!enabled) drive(0); }
+  else if (c == "zero" && !enabled) setpoint = angle;
   else if (c.startsWith("kv ")) Kv = c.substring(3).toFloat();
   else if (c.startsWith("kx ")) Kx = c.substring(3).toFloat();
   else if (c.startsWith("mv ")) { moveSpeed = c.substring(3).toFloat(); if (moveSpeed == 0) resetHome(); }
@@ -131,6 +146,7 @@ void readSerial() {
 // ---------- setup ----------
 void setup() {
   Serial.begin(115200);
+  initMotors();
   Wire.begin(SDA_PIN, SCL_PIN);
   Wire.setClock(400000);
 
@@ -139,7 +155,7 @@ void setup() {
   mpuWrite(0x1B, 0x08);   // gyro +-500 deg/s
   mpuWrite(0x1C, 0x00);   // accel +-2 g
 
-  for (int p : {AIN1, AIN2, BIN1, BIN2}) ledcAttach(p, 20000, 8);
+  
   drive(0);
 
   pinMode(ENC_L_A, INPUT_PULLUP); pinMode(ENC_L_B, INPUT_PULLUP);
@@ -193,7 +209,7 @@ void loop() {
   // 3) INNER LOOP: angle PID, target = setpoint - lean
   float target = setpoint - lean;
   float err = angle - target;            // + = falling forward
-  if (fabs(angle - setpoint) > FALL_ANGLE) fallen = true;
+  if (fabs(angle - setpoint) > FALL_ANGLE) { fallen = true; enabled = false; }
   if (fallen && fabs(angle - setpoint) < 3) { fallen = false; resetHome(); integ = 0; }
 
   if (enabled && !fallen) {

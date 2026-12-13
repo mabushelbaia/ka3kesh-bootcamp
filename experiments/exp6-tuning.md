@@ -42,7 +42,7 @@ The screenshot shows sample data, not a real run.
 
 ### Step 2: The six experiments
 
-Run each one, and watch the robot and the graphs.
+These presets are illustrative, not validated for the L298N. Support the robot, keep a physical power disconnect accessible, and verify START, STOP and Space Bar before testing. Increase gains cautiously; actual behavior may differ.
 
 | # | Kp | Ki | Kd | What you should see |
 | --- | --- | --- | --- | --- |
@@ -50,12 +50,12 @@ Run each one, and watch the robot and the graphs.
 | 2 | 20 | 0 | 0 | Only P: it wobbles back and forth |
 | 3 | 70 | 0 | 0 | Too much P: it shakes hard |
 | 4 | 20 | 0 | 0.6 | P + D: calm and steady |
-| 5 | 20 | 40 | 0.6 | P + I + D: holds its position better |
+| 5 | 20 | 40 | 0.6 | P + I + D: may reduce persistent tilt error; too much I can destabilize |
 | 6 | 20 | 0 | 2.5 | Too much D: it buzzes and jitters |
 
 ### Step 3: Tune your robot
 
-Every robot is a little different. Start from experiment 4 and use this guide.
+Every robot is a little different. Use experiment 4 only as a provisional reference; tune cautiously for the actual robot.
 
 #### Tuning guide
 

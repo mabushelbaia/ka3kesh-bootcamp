@@ -2,7 +2,7 @@
 title: "Getting Started with the ESP32"
 short: "ESP32"
 part: "Day 1"
-description: "Meet the ESP32-S3, the breadboard and the power rules, then flash a first sketch that talks over Serial and blinks the on-board LED."
+description: "Meet the ESP32, the breadboard and the power rules, then flash a first sketch that talks over Serial ."
 ---
 
 # Getting Started with the ESP32
@@ -19,7 +19,7 @@ The ESP32 is the robot's brain. In this session you meet the board and the bread
 
 ### The ESP32
 
-The ESP32 is a family of low-cost, low-power microcontrollers with Wi-Fi and Bluetooth built in. It is common in robotics and IoT because it packs wireless, plenty of input and output pins, and a fast processor into one small chip. The kit's board is the **ESP32-S3-DevKitC-1**.
+The ESP32 is a family of low-cost, low-power microcontrollers with Wi-Fi and Bluetooth built in. It is common in robotics and IoT because it packs wireless, plenty of input and output pins, and a fast processor into one small chip. The kit's board is the **ESP32-WROOM-32 DevKit**.
 
 In the robot it does three jobs:
 
@@ -51,25 +51,25 @@ Do [Arduino IDE and the ESP32 core](/setup/arduino) first, at home if you can: t
 
 | Part pin | Goes to |
 | --- | --- |
-| USB-C cable | The board's **UART** port, to the laptop |
+| USB data cable | The board's USB port, to the laptop |
 
-1. Plug the cable into the **UART** port.
-2. Pick **Tools → Board → ESP32S3 Dev Module** and your port.
+1. Plug the cable into the board's USB port.
+2. Pick **Tools → Board → ESP32 Dev Module** and your port.
 3. Upload the sketch below, then open the Serial Monitor at **115200** baud.
 4. Press **RST** once to see the first lines again.
 
 <<< @/snippets/handbook/test_0_esp32.ino{cpp} [test_0_esp32.ino]
 
 ::: tip Pass
-The Serial Monitor shows *Hello from the ESP32-S3!*, then *Alive 0, 1, 2…*. The on-board LED blinks green.
+The Serial Monitor shows *Hello from the ESP32!*, then *Alive 0, 1, 2…*. An onboard LED is not required for this test.
 :::
 
 ::: warning If not
-- **Board not found:** use a data cable, and install the CH343 or CP210x driver.
+- **Board not found:** use a data cable, and install the CH340 or CP210x driver.
 - **Random symbols:** set the Serial Monitor to 115200.
-- **No LED:** your board may have its LED on GPIO38: change `LED_PIN` to 38.
+- **Upload stuck:** hold BOOT while Connecting appears, then release when upload starts.
 :::
 
 ## Task
 
-Change the sketch so the LED blinks **red** on even counts and **blue** on odd ones, and print the count only every fifth time. `rgbLedWrite(pin, red, green, blue)` takes three brightness values, 0–255.
+Change the sketch to print the count only every fifth time. Change the delay and observe the Serial Monitor.

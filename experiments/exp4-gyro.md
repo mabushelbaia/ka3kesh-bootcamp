@@ -7,11 +7,11 @@ description: "Wire the MPU6050 over I2C, check that it's mounted the right way, 
 
 # Measuring the Tilt with the MPU6050
 
-The MPU6050 is a gyroscope and an accelerometer on one small board. It tells the ESP32 how far the robot leans and how fast it's tipping, and it spots a fall the instant it starts, before the robot tips over.
+The MPU6050 is a gyroscope and an accelerometer on one small board. It tells the ESP32 how far the robot leans and how fast it's tipping, so the controller can react to changes in tilt.
 
 ## Objectives
 
-- Wire the MPU6050 to the ESP32's I2C pins.
+- Wire the MPU6050 to the ESP32-WROOM-32 DevKit's I2C pins.
 - Read the accelerometer and the gyroscope, and turn them into a tilt angle.
 - Mount the sensor so the angle goes **positive** when the robot tilts forward.
 
@@ -41,25 +41,34 @@ angle = 0.98 * (angle + rate * dt) + 0.02 * accAngle;
 
 ### Step 1: Wire and mount the MPU6050
 
-[![Wiring of the MPU6050 to the ESP32-S3](/images/handbook/wiring-gyro.webp)](/images/handbook/wiring-gyro.webp){target="_blank"}
+[![Wiring of the MPU6050, encoders, L298N and ESP32 DevKit](/images/handbook/wiring-gyro-l298n.webp)](/images/handbook/wiring-gyro-l298n.webp){target="_blank"}
 
 | Part pin | Goes to |
 | --- | --- |
 | VCC | + rail (3V3) |
 | GND | − rail (GND) |
-| SDA | GPIO8 |
-| SCL | GPIO9 |
+| SDA | GPIO21 |
+| SCL | GPIO22 |
 
-Mount the MPU **flat**, with the **X arrow** on its board pointing left–right, along the wheel axle. No battery needed for this test.
+Mount the MPU **flat**, with Z pointing up when upright, with the **X arrow** on its board pointing left–right, along the wheel axle. Disconnect the motor battery for this test; power the ESP32 through USB. Keep the sensor fixed firmly to the robot and share GND.
 
 ### Step 2: Run the gyro test
 
-Upload, and open the Serial Monitor at 115200. When it asks, hold the robot upright and still, then slowly tilt the FRONT down about 20° and hold it there. It ends in a live view of the angle.
+Select ESP32 Dev Module (WROOM-32), upload the sketch, and open the Serial Monitor at 115200 baud.
 
-<<< @/snippets/handbook/test_3_gyro.ino{cpp} [test_3_gyro.ino]
+1. Check that the sensor responds at 0x68 and WHO_AM_I is 0x68.
+2. Check that the gravity magnitude is about 1 g while stationary.
+3. Hold the robot upright and still during the countdown and bias calibration (200 samples).
+4. When prompted, slowly tilt the FRONT down about 20° within five seconds and hold it there.
+5. Compare the accelerometer angle change with the integrated gyro angle. Record the recommended ANGLE_DIR.
+6. Watch the live corrected accelerometer angle (degrees) and bias-corrected gyro rate (degrees per second).
+
+The test displays the accelerometer angle and gyro rate separately; the complementary filter above is for the later balancing firmware, not this test. The live angle is sign-corrected, not automatically zeroed to the upright reference.
+
+<<< @/snippets/handbook/MPU6050_Test.ino{cpp}
 
 ::: tip Pass
-*MPU found*, gravity about **1.00 g**, and *angle goes POSITIVE when tilting forward*.
+MPU found, gravity about **1.00 g**, and the accelerometer and gyro agree in sign. The corrected live angle increases when tilting forward.
 :::
 
 ::: warning If not
@@ -68,8 +77,8 @@ Upload, and open the Serial Monitor at 115200. When it asks, hold the robot upri
 - **The angle goes negative tilting forward:** that's fine, just remember it: set `ANGLE_DIR = -1` in the next sketches.
 :::
 
-Write down your `ANGLE_DIR` (1 or −1). Day 2's sketches need it.
+Write down your `ANGLE_DIR` (1 or −1). Day 2's balancing firmware will need the same sign convention; use this value in both Day 2 sketches.
 
 ## Task
 
-Watch the live view's `gyro` column while the robot sits still. It isn't exactly zero: that offset is the gyro's **bias**. The robot code measures it at start-up by averaging 400 readings while the robot is still, and subtracts it. Why would the angle drift without that step?
+Watch the live `Rate` while the robot sits still, then tilt it and hold it at a fixed angle. Compare `Angle` and `Rate` while moving and while stationary. The test estimates gyro bias by averaging 200 stationary readings and subtracts it from the measured rate. Why would integrating an uncorrected rate cause angle drift?
