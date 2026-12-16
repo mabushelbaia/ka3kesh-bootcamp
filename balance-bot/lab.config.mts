@@ -8,6 +8,8 @@ type Link = DefaultTheme.SidebarItem
 export default {
   code: 'Ka3kesh',
   name: 'ESP32 Balance Bot Bootcamp',
+  // The short name: the nav bar, the home page's heading, browser tabs and the installed app
+  title: 'Balance Bot',
 
   host: 'ka3kesh.birzeit.me',
   repo: 'mabushelbaia/ka3kesh-bootcamp',

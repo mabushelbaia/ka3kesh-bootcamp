@@ -47,7 +47,8 @@ const partName = (g: string) => g.replace(/^Part \d+:\s*/, '')
 const lastN = ref('')
 onMounted(() => {
   const host = location.hostname
-  const key = `ece-last-${host.endsWith('.birzeit.me') ? host.split('.')[0] : props.lab}`
+  const path = withBase('/').replace(/\//g, '')
+  const key = `ece-last-${host.endsWith('.birzeit.me') ? host.split('.')[0] : props.lab}${path ? '-' + path : ''}`
   const m = document.cookie.match(new RegExp('(?:^|; )' + key + '=([^;]*)'))
   try { lastN.value = m ? String(JSON.parse(decodeURIComponent(m[1])).n ?? '') : '' } catch {}
 })

@@ -15,7 +15,7 @@ const props = defineProps<{
   analytics?: string // what the anonymous statistics count
 }>()
 
-const { frontmatter } = useData()
+const { frontmatter, isDark } = useData()
 const show = computed(() => frontmatter.value.layout === 'home')
 const year = new Date().getFullYear()
 const href = (h: string) => (h.startsWith('/') ? withBase(h) : h)
@@ -25,7 +25,7 @@ const href = (h: string) => (h.startsWith('/') ? withBase(h) : h)
   <footer v-if="show" class="site-footer">
     <div class="sf-inner">
       <div class="sf-brand">
-        <img :src="withBase('/logo.svg')" alt="" width="48" height="40" />
+        <img :src="withBase(isDark ? '/logo.svg' : '/logo-light.svg')" alt="" width="44" height="44" />
         <div>
           <p class="sf-course">{{ code }} <span>{{ name }}</span></p>
           <p class="sf-dept">Ka3kesh Community<br />Birzeit University</p>

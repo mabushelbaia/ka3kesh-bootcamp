@@ -3,12 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "node scripts/brand.mts",
-    "dev": "vitepress dev",
-    "prebuild": "node scripts/brand.mts",
-    "build": "vitepress build",
-    "preview": "vitepress preview",
-    "smoke-test:pwa": "node scripts/smoke-test-pwa.mjs"
+    "dev": "node balance-bot/scripts/brand.mts && vitepress dev balance-bot",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/preview.mjs",
+    "smoke-test:pwa": "node balance-bot/scripts/smoke-test-pwa.mjs"
   },
   "devDependencies": {
     "@fontsource/jetbrains-mono": "^5.3.0",

@@ -31,16 +31,15 @@ jobs:
         uses: actions/configure-pages@v6
       - run: npm ci
       - name: Build
-        # base_path is "/<repo>" for a project site and empty with a custom domain.
+        # The landing page at the root of ka3kesh.birzeit.me and each bootcamp under /<bootcamp>/
+        # (scripts/build.mjs sets each one's BASE_PATH), assembled into dist/
         run: npm run build
-        env:
-          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
       - name: Smoke test PWA service worker
         run: npm run smoke-test:pwa
       - if: github.repository != 'mabushelbaia/lab-template'
         uses: actions/upload-pages-artifact@v5
         with:
-          path: .vitepress/dist
+          path: dist
 
   deploy:
     if: github.repository != 'mabushelbaia/lab-template'

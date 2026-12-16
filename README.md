@@ -1,8 +1,26 @@
-# Ka3kesh ESP32 Balance Bot Bootcamp
+# Ka3kesh Bootcamps
 
-A two-day bootcamp by Ka3kesh (Birzeit University): build a self-balancing robot on an ESP32.
-Day 1 covers the ESP32, the motors and driver, the encoders and the gyro; Day 2 covers PID.
-Live at [ka3kesh.birzeit.me](https://ka3kesh.birzeit.me). Not an official lab course.
+Hands-on bootcamps by Ka3kesh Community (Birzeit University), live at
+[ka3kesh.birzeit.me](https://ka3kesh.birzeit.me). Not an official lab course.
+
+| Path | Served at | What it is |
+| --- | --- | --- |
+| `landing/` | `/` | The landing page: one tile per bootcamp. Plain HTML, VitePress's dark colours. |
+| `balance-bot/` | `/balance-bot/` | The ESP32 Balance Bot Bootcamp, a VitePress site |
+| `scripts/build.mjs` | | Builds every bootcamp under its own path and the landing page into `dist/`, plus redirect pages at the Balance Bot's old addresses (it was served at `/` until December 2026) |
+
+`landing/sw.js` retires the service worker the Balance Bot installed at `/` before it moved, so
+students who installed it get the new addresses. Keep it.
+
+**A new bootcamp**: a folder like `balance-bot/` (its own `.vitepress/`, `lab.config.mts` and pages;
+copy `balance-bot/` and replace the pages), its name in `BOOTCAMPS` in `scripts/build.mjs`, and a tile
+for it in `landing/index.html`. It's served at `/<folder>/`; don't rename the folder once it's live.
+
+## ESP32 Balance Bot Bootcamp
+
+A two-day bootcamp: build a self-balancing robot on an ESP32. Day 1 covers the ESP32, the motors and
+driver, the encoders and the gyro; Day 2 covers PID. Its files are in `balance-bot/`, and the paths
+below are inside it.
 
 Built from the ECE lab template: sessions are `experiments/expN-name.md`, grouped by day
 with `part: "Day 1"` front matter; the site's wording ("Sessions", "Overview") is set in
@@ -18,9 +36,9 @@ Waveshare ESP32-C6-DEV-KIT-N8 / N16 and Espressif ESP32-C6-DevKitC-1 are kept as
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173, reloads as you edit
-npm run build      # the site as it will be published, in .vitepress/dist
-npm run preview    # serve that build
+npm run dev        # the Balance Bot at http://localhost:5173/balance-bot/, reloads as you edit
+npm run build      # the whole site as it will be published, in dist/
+npm run preview    # serve dist/ at http://127.0.0.1:4173/, landing page and redirects included
 ```
 
 ## Conventions
@@ -29,7 +47,7 @@ These keep every lab site the same, so students know their way around any of the
 
 | Path | What goes there |
 | --- | --- |
-| `experiments/expN-short-name.md` | One page per experiment. `N` orders it; the name becomes its address, `/experiments/expN-short-name`. Don't rename a published page: students bookmark and share these links. |
+| `experiments/expN-short-name.md` | One page per experiment. `N` orders it; the name becomes its address, `/balance-bot/experiments/expN-short-name`. Don't rename a published page: students bookmark and share these links. |
 | `experiments/index.md` | The Lab Overview. Its cards are built automatically; write only the intro. |
 | `setup/index.md` | The Setup Guide: which tool each experiment needs. |
 | `setup/<tool>.md` | One page per tool or project type. `order:` in its front matter sets its place in the sidebar. |

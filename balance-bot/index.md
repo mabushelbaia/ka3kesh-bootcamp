@@ -1,15 +1,16 @@
 ---
-# The home page. $code, $name and $tagline are filled in from lab.config.mts, so this file rarely
+# The home page. $title, $code, $name and $tagline are filled in from lab.config.mts, so this file rarely
 # needs editing. Below the hero, the section strip and the footer come from theme/index.ts.
 layout: home
 
 hero:
-  name: $code
-  text: $name
+  name: $title
+  text: ESP32 Bootcamp
   tagline: $tagline
   image:
     src: /logo.svg
-    alt: $code
+    # Drawn by theme/components/HeroBot.vue (the robot, animated); this file is the fallback
+    alt: $title
   actions:
     - theme: brand
       text: Start the bootcamp
