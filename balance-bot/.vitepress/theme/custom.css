@@ -29,32 +29,22 @@
   background: #fff;
   margin: 0 auto;
 }
-/* Home hero image: the Ka3kesh logo, floating gently.
-   No glow behind it. */
-.VPHero .image-bg {
-  display: none;
+/* Home hero image: the Balance Bot, rocking on its wheel (theme/components/HeroBot.vue), over a soft
+   glow of the bootcamp colour. */
+:root {
+  --vp-home-hero-image-background-image: radial-gradient(circle, var(--vp-c-brand-soft) 0%, transparent 70%);
+  --vp-home-hero-image-filter: blur(40px);
 }
 .VPHero .image-src {
-  max-width: 10rem;
-  max-height: 10rem;
+  max-width: 12rem;
+  max-height: 12rem;
   transform: translate(-50%, -50%);
-  filter: drop-shadow(0 20px 32px rgba(0, 0, 0, 0.3));
-  animation: hero-float 6s ease-in-out infinite;
-}
-@keyframes hero-float {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -10px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .VPHero .image-src {
-    animation: none;
-  }
 }
 @media (min-width: 640px) {
-  .VPHero .image-src { max-width: 12.5rem; max-height: 12.5rem; }
+  .VPHero .image-src { max-width: 15rem; max-height: 15rem; }
 }
 @media (min-width: 960px) {
-  .VPHero .image-src { max-width: 15rem; max-height: 15rem; }
+  .VPHero .image-src { max-width: 19rem; max-height: 19rem; }
 }
 
 /* Highlighted code lines (e.g. a starter program's TODO lines): VitePress's default tint is
@@ -63,3 +53,7 @@
   background-color: color-mix(in srgb, var(--vp-c-brand-1) 16%, transparent);
   box-shadow: inset 3px 0 0 var(--vp-c-brand-1);
 }
+
+/* "More bootcamps" in the nav goes to the landing page on the same domain, in the same tab: no
+   external-link arrow after it (the only nav link with target _self) */
+a.vp-external-link-icon[target="_self"]::after { display: none; }

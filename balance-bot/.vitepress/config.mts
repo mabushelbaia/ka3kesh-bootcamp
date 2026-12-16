@@ -8,13 +8,16 @@ import { all, experimentEdges, sidebar } from './lab.mts'
 
 const srcDir = fileURLToPath(new URL('..', import.meta.url))
 const edges = experimentEdges(srcDir)
-// BASE_PATH is set by the GitHub Pages workflow ("/repo-name/" or "/" with a custom domain).
-const base = process.env.BASE_PATH || '/'
+// The address this bootcamp is served under, on the site that also holds the landing page and the
+// other bootcamps: ka3kesh.birzeit.me/balance-bot/. The deploy workflow sets BASE_PATH to the same.
+const base = process.env.BASE_PATH || '/balance-bot/'
+// The bootcamp's own address, for link previews and the sitemap: https://ka3kesh.birzeit.me/balance-bot
+const site = `${lab.host}${base.replace(/\/$/, '')}`
 const short = lab.code
 const description = `The ${lab.code} ${lab.name}: step-by-step guides, Birzeit University.`
 
 // Per-experiment link previews, drawn at build time (see og.mts)
-const og = linkPreviews({ code: short, name: lab.name, host: lab.host, accent: lab.accent.dark, platform: lab.platform })
+const og = linkPreviews({ code: short, name: lab.name, host: site, accent: lab.accent.dark, platform: lab.platform })
 
 // The lab colour as VitePress brand colours: three shades each for the light and dark themes
 function mix(hex: string, other: string, t: number) {
@@ -26,9 +29,9 @@ const brand = `:root{--vp-c-brand-1:${mix(L, '#000000', 0.25)};--vp-c-brand-2:${
 .dark{--vp-c-brand-1:${D};--vp-c-brand-2:${mix(D, '#000000', 0.2)};--vp-c-brand-3:${mix(D, '#000000', 0.45)};--vp-c-brand-soft:${D}29;--vp-button-brand-bg:${mix(D, '#000000', 0.45)};--vp-button-brand-hover-bg:${mix(D, '#000000', 0.25)};--vp-button-brand-active-bg:${mix(D, '#000000', 0.2)};--vp-home-hero-name-color:${D}}`
 
 // Words in index.md's front matter that are filled from lab.config.mts
-const tokens: Record<string, string> = { $code: short, $name: lab.name, $platform: lab.platform, $tagline: lab.tagline, $manual: lab.manual ? `./${lab.manual}` : '' }
+const tokens: Record<string, string> = { $title: lab.title, $code: short, $name: lab.name, $platform: lab.platform, $tagline: lab.tagline, $manual: lab.manual ? `./${lab.manual}` : '' }
 function fill(v: any): any {
-  if (typeof v === 'string') return v.replace(/\$(code|name|platform|tagline|manual)\b/g, (m) => tokens[m] ?? m)
+  if (typeof v === 'string') return v.replace(/\$(title|code|name|platform|tagline|manual)\b/g, (m) => tokens[m] ?? m)
   if (Array.isArray(v)) return v.map(fill).filter((x) => !(x && typeof x === 'object' && x.link === ''))
   if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x)]))
   return v
@@ -41,7 +44,7 @@ if (lab.manual) downloads.push({ text: 'Full Lab Manual (PDF)', link: `${base}${
 export default withPwa(defineConfig({
   base,
   lang: 'en-US',
-  title: `${short} ${lab.name}`,
+  title: lab.title,
   description,
   srcExclude: ['README.md', 'snippets/**'],
   cleanUrls: true,
@@ -64,7 +67,7 @@ export default withPwa(defineConfig({
   markdown: { math: true },
 
   head: [
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}logo.svg` }],
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}icon.svg` }],
     ['link', { rel: 'icon', type: 'image/png', sizes: '32x32', href: `${base}icons/favicon-32x32.png` }],
     ['link', { rel: 'icon', type: 'image/png', sizes: '96x96', href: `${base}icons/favicon-96x96.png` }],
     ['link', { rel: 'apple-touch-icon', href: `${base}apple-touch-icon.png` }],
@@ -77,7 +80,7 @@ export default withPwa(defineConfig({
     ['script', {}, `window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', '${lab.analytics}');`],
   ],
 
-  sitemap: { hostname: `https://${lab.host}/` },
+  sitemap: { hostname: `https://${site}/` },
 
   buildEnd: all(og.buildEnd),
 
@@ -95,25 +98,28 @@ export default withPwa(defineConfig({
     const path = pageData.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
     return [
       ...og.transformHead({ pageData } as any),
-      ['meta', { property: 'og:title', content: page ? `${page} · ${short}` : `${short} ${lab.name}` }],
+      ['meta', { property: 'og:title', content: page ? `${page} · ${lab.title}` : lab.name }],
       ['meta', { property: 'og:description', content: pageData.frontmatter.description || pageData.description || siteData.description }],
-      ['meta', { property: 'og:url', content: `https://${lab.host}/${path}` }],
+      ['meta', { property: 'og:url', content: `https://${site}/${path}` }],
     ]
   },
 
   themeConfig: {
-    logo: { src: '/logo.svg', width: 29, height: 24, alt: '' },
-    siteTitle: `${short} Bootcamp`,
+    logo: { light: '/logo-light.svg', dark: '/logo.svg', width: 24, height: 24, alt: '' },
+    siteTitle: lab.title,
     // For the theme: the lab code, the experiments still to come (the Lab Overview lists them),
     // the manual, for the "Lab manual (PDF)" button on experiment pages, and the pinout boards, if any
     // and, for the home page's section strip and footer, the name, repository, topics and downloads
-    lab: { code: lab.code.toLowerCase(), planned: lab.planned, manual: lab.manual ? `/${lab.manual}` : null, pinout: lab.pinout,
+    lab: { code: lab.code.toLowerCase(), host: lab.host, planned: lab.planned, manual: lab.manual ? `/${lab.manual}` : null, pinout: lab.pinout,
       name: lab.name, repo: lab.repo, topics: lab.topics, downloads: lab.downloads },
 
     nav: [
       { text: 'Home', link: '/' },
       { text: 'Sessions', link: '/experiments/', activeMatch: '/experiments/' },
       ...(lab.pinout ? [{ text: 'Pinout', link: '/setup/pinout', activeMatch: '/setup/pinout' }] : []),
+      // Last: back to the landing page that lists every bootcamp (outside this site's /balance-bot/, so a
+      // full address; target _self keeps it in the same tab like the other nav links)
+      { text: 'More bootcamps', link: `https://${lab.host}/`, target: '_self', rel: '' },
     ],
 
     // Built from the pages (see lab.mts): adding an experiment or a setup page is the only step
@@ -130,8 +136,8 @@ export default withPwa(defineConfig({
   pwa: {
     registerType: 'autoUpdate',
     manifest: {
-      name: `${short} ${lab.name}`,
-      short_name: short,
+      name: lab.name,
+      short_name: lab.title,
       description,
       theme_color: L,
       background_color: '#ffffff',
@@ -142,7 +148,7 @@ export default withPwa(defineConfig({
         { src: `${base}icons/pwa-192x192.png`, sizes: '192x192', type: 'image/png' },
         { src: `${base}icons/pwa-512x512.png`, sizes: '512x512', type: 'image/png' },
         { src: `${base}icons/maskable-512x512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-        { src: `${base}logo.svg`, sizes: 'any', type: 'image/svg+xml' },
+        { src: `${base}icon.svg`, sizes: 'any', type: 'image/svg+xml' },
       ],
     },
     workbox: {

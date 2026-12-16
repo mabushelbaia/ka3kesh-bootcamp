@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://encs0000.birzeit.me/sitemap.xml

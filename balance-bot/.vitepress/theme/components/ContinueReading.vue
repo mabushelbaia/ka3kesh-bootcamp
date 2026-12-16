@@ -4,7 +4,7 @@
 // mode="card" (in home-hero-actions-after): shows a link back to it on the home page.
 // The entry lives in a cookie on .birzeit.me, so birzeit.me can show it too.
 import { ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
-import { useRoute, useData } from 'vitepress'
+import { useRoute, useData, withBase } from 'vitepress'
 
 const props = defineProps<{ lab: string; mode: 'track' | 'card' }>()
 
@@ -12,9 +12,11 @@ type Entry = { lab: string; n: string; title: string; section?: string; url: str
 
 // One cookie per site. On birzeit.me the subdomain names it (encs4110.birzeit.me -> ece-last-encs4110,
 // the same as the lab code), so two sites for the same course (encs5140, encs5140-new) don't share one.
+// Several bootcamps can share one subdomain (ka3kesh.birzeit.me/balance-bot/), so the path adds to it.
 function key() {
   const host = location.hostname
-  return `ece-last-${host.endsWith('.birzeit.me') ? host.split('.')[0] : props.lab}`
+  const path = withBase('/').replace(/\//g, '')
+  return `ece-last-${host.endsWith('.birzeit.me') ? host.split('.')[0] : props.lab}${path ? '-' + path : ''}`
 }
 const MAX_AGE = 60 * 60 * 24 * 180 // 180 days
 const EXP = /\/experiments\/(?:exp)?(\d+)/

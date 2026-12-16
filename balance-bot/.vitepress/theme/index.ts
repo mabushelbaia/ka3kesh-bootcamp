@@ -16,9 +16,10 @@ import PinoutPanel from './components/PinoutPanel.vue'
 
 import SiteFooter from './components/SiteFooter.vue'
 import HomeSections from './components/HomeSections.vue'
+import HeroBot from './components/HeroBot.vue'
 import { data as counts } from './counts.data'
 
-type Lab = { code: string; name: string; repo: string; topics: string; manual: string | null; pinout: null | { boards: { label: string }[] }; downloads: { text: string; link: string }[] }
+type Lab = { code: string; host: string; name: string; repo: string; topics: string; manual: string | null; pinout: null | { boards: { label: string }[] }; downloads: { text: string; link: string }[] }
 
 const many = (n: number | undefined, word: string) => `${n ?? 0} ${word}${n === 1 ? '' : 's'}`
 
@@ -49,6 +50,10 @@ function footer(lab: Lab) {
         ...(lab.pinout ? [{ text: 'Board pinout', href: '/setup/pinout' }] : []),
       ] },
       ...(downloads.length ? [{ title: 'Downloads', links: downloads }] : []),
+      { title: 'Ka3kesh', links: [
+        { text: 'More bootcamps', href: `https://${lab.host}/` },
+        { text: 'Ka3kesh Community', href: 'https://ka3keshcommunity.com/', ext: true },
+      ] },
       { title: 'Project', links: [
         { text: 'Source on GitHub', href: `https://github.com/${lab.repo}`, ext: true },
         { text: 'Report a problem', href: `https://github.com/${lab.repo}/issues`, ext: true },
@@ -64,6 +69,7 @@ export default {
     const config = useData().theme.value.lab
     const { code: lab, pinout } = config
     return h(DefaultTheme.Layout, null, {
+      'home-hero-image': () => h(HeroBot),
       'home-hero-actions-after': () => h(ContinueReading, { lab, mode: 'card' }),
       'home-features-after': () => h(HomeSections, { items: sections(config) }),
       'doc-before': () => h(JumpToProcedure),
