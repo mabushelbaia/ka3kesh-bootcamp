@@ -17,7 +17,7 @@ The robot code takes its gains over USB, so you can change them while the robot 
 
 ## Background
 
-The dashboard is one file, `pid_dashboard.html`, from the Ka3kesh mentors. It talks to the board with **Web Serial**, so it runs in **Chrome or Edge**. Only one program can use the port at a time: close the Arduino Serial Monitor first.
+The dashboard is one web page from the Ka3kesh mentors: **[open the PID Lab dashboard](/pid_dashboard_damping.html){target="_blank"}**. Nothing to download or install. It talks to the board with **Web Serial**, so it runs in **Chrome or Edge** on a laptop. Only one program can use the port at a time: close the Arduino Serial Monitor first.
 
 [![The PID Lab dashboard: the gain sliders on the left, the tilt angle and the motor power of each PID part on the right](/images/handbook/dashboard.webp)](/images/handbook/dashboard.webp){target="_blank"}
 
@@ -29,6 +29,7 @@ The screenshot shows sample data, not a real run.
 | **Gains** | P, I and D sliders, and the **setpoint trim**: nudge it if the robot drifts |
 | **Stay in place** | Kv (stops it rolling), Kx (brings it back to its spot) and a drive speed |
 | **Tilt angle** graph | The tilt and the target |
+| **Damping check** | An estimate of the damping ζ (zeta), the overshoot it predicts, and a gauge that says if the gains are in a good zone |
 | **What each part is doing** graph | The motor power from P, I and D, and their total |
 | **Experiments** | One button for each of the six experiments below |
 
@@ -37,7 +38,7 @@ The screenshot shows sample data, not a real run.
 ### Step 1: Connect
 
 1. Upload the [robot code](./exp5-pid#step-2-upload-the-robot-code) and close the Serial Monitor.
-2. Open `pid_dashboard.html` in Chrome or Edge, click **Connect**, and pick the board's port.
+2. Open the [PID Lab dashboard](/pid_dashboard_damping.html){target="_blank"} in Chrome or Edge, click **Connect robot**, and pick the board's port.
 3. Hold the robot balanced, press **Set upright = 0**, then **START motors**. Space bar = emergency stop.
 
 ### Step 2: The six experiments
@@ -56,6 +57,20 @@ These presets are illustrative, not validated for the L298N. Support the robot, 
 ### Step 3: Tune your robot
 
 Every robot is a little different. Use experiment 4 only as a provisional reference; tune cautiously for the actual robot.
+
+#### Damping check
+
+The **Damping check** card tells you if the gains are in a good zone. While the robot balances, give it a gentle push and let go. The dashboard measures how fast the wobble dies out and shows ζ (zeta):
+
+| ζ | What it means |
+| --- | --- |
+| Below 0.3 | Shakes: it keeps wobbling. Raise Kd |
+| 0.3 to 0.5 | Rough: a few big wobbles before it settles |
+| 0.5 to 0.8 | Best zone: one small overshoot, then still |
+| 0.8 to 1 | Slow, but no overshoot |
+| Above 1 | Sluggish: it creeps back. Lower Kd |
+
+It shows `--` until it has seen a push. The number is an estimate from the tilt graph: trust what the robot does over the gauge.
 
 #### Tuning guide
 
