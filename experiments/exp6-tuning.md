@@ -41,6 +41,19 @@ The screenshot shows sample data, not a real run.
 2. Open the [PID Lab dashboard](/pid_dashboard_damping.html){target="_blank"} in Chrome or Edge, click **Connect robot**, and pick the board's port.
 3. Hold the robot balanced, press **Set upright = 0**, then **START motors**. Space bar = emergency stop.
 
+#### If the hosted dashboard doesn't open
+
+The dashboard also works offline as a file on your laptop. Use this if the link above doesn't load or you have no internet:
+
+1. [Download `pid_dashboard_damping.html`](/pid_dashboard_damping.html){download="pid_dashboard_damping.html"}, or copy the code below into a new file with that name.
+2. Double-click the file to open it in Chrome or Edge, then connect as above.
+
+::: details Dashboard code (pid_dashboard_damping.html)
+
+<<< @/public/pid_dashboard_damping.html{html} [pid_dashboard_damping.html]
+
+:::
+
 ### Step 2: The six experiments
 
 These presets are illustrative, not validated for the L298N. Support the robot, keep a physical power disconnect accessible, and verify START, STOP and Space Bar before testing. Increase gains cautiously; actual behavior may differ.
