@@ -1,4 +1,4 @@
-// Generates the favicon, app icons and site logo (the Balance Bot robot, drawn below), and the site
+// Generates the favicon, app icons and site logo (the Balance Bot mark, drawn below), and the site
 // banner, from lab.config.mts. Runs before every build and dev server (npm's predev/prebuild).
 // It only writes files that are missing: delete them to have them redrawn after
 // changing the logo or the colour.
@@ -20,41 +20,34 @@ function write(rel: string, data: string | Buffer) {
   wrote.push(rel)
 }
 
-// The Balance Bot: a two-wheeled robot leaning as it catches its balance, the same robot as the home
-// page's animated hero (theme/components/HeroBot.vue) and the landing page's tile. Drawn here, in the
-// bootcamp colours, as the nav-bar logo (public/logo.svg for the dark theme, logo-light.svg for the
-// light one), the favicon and app icon (icon.svg, on a dark rounded square) and their PNGs.
-type Ink = { line: string; body: string; eye: string; wheel: string; sw: number }
-const robot = (k: Ink) => `<g transform="rotate(-10 60 88)">`
-  + `<line x1="60" y1="27" x2="60" y2="20" stroke="${k.line}" stroke-width="${k.sw}" stroke-linecap="round"/>`
-  + `<circle cx="60" cy="18" r="5" fill="${k.line}"/>`
-  + `<rect x="45" y="27" width="30" height="54" rx="8" fill="${k.body}" stroke="${k.line}" stroke-width="${k.sw}"/>`
-  + `<path d="M45 46H75M45 63H75" stroke="${k.line}" stroke-width="${k.sw * 0.85}"/>`
-  + `<circle cx="54" cy="36.5" r="3" fill="${k.eye}"/><circle cx="66" cy="36.5" r="3" fill="${k.eye}"/>`
-  + `<rect x="53" y="53" width="14" height="3.5" rx="1.75" fill="${k.line}"/></g>`
-  + `<circle cx="60" cy="88" r="14" fill="${k.wheel}" stroke="${k.line}" stroke-width="${k.sw}"/>`
-  + `<circle cx="60" cy="88" r="3.5" fill="${k.line}"/>`
+// The Balance Bot logo: a robot head on one wheel, leaning as it catches its balance. Drawn here in the
+// bootcamp colours as the nav-bar and footer logo (public/logo.svg for the dark theme, logo-light.svg
+// for the light one), the favicon (icon.svg and its PNGs: the mark alone, on no background, so browser
+// tab bars, light or dark, show no box or border around it) and the app icons (on a dark square).
+const mark = (c: string) => `<defs><mask id="eyes"><rect width="120" height="120" fill="#fff"/>`
+  + `<circle cx="51" cy="40" r="5" fill="#000"/><circle cx="69" cy="40" r="5" fill="#000"/></mask></defs>`
+  + `<g transform="rotate(-10 60 94)"><g mask="url(#eyes)"><rect x="36" y="20" width="48" height="44" rx="14" fill="${c}"/></g>`
+  + `<rect x="55" y="63" width="10" height="13" fill="${c}"/></g>`
+  + `<circle cx="60" cy="94" r="14" fill="none" stroke="${c}" stroke-width="7"/>`
 const DARK = '#1b1b1f' // VitePress's dark background
-const onDark: Ink = { line: lab.accent.dark, body: `${lab.accent.dark}33`, eye: '#dfdfd6', wheel: DARK, sw: 3.5 }
-const onLight: Ink = { line: lab.accent.light, body: `${lab.accent.light}1f`, eye: '#3c3c43', wheel: '#ffffff', sw: 3.5 }
+const TAB = '#0e939a'  // between the two theme colours: clear on light and dark tab bars alike
 const svg = (body: string, viewBox = '0 0 120 120') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${body}</svg>`
-// The robot alone, cropped close (nav bar, footer)
-const logo = (k: Ink) => svg(robot(k), '12 10 96 96')
-// The robot on a square: `r` rounds its corners, `s` scales the robot (1 = it fills the square)
+const CROP = '8 14 104 104' // the mark, cropped close
+// The mark on a dark square: `r` rounds its corners, `s` scales the mark
 const tile = (r: number, s: number) => svg(`<rect width="120" height="120" rx="${r}" fill="${DARK}"/>`
-  + `<g transform="translate(60 60) scale(${s}) translate(-60 -58)">${robot({ ...onDark, sw: 4.5 })}</g>`)
+  + `<g transform="translate(60 60) scale(${s}) translate(-60 -66)">${mark(lab.accent.dark)}</g>`)
 
 const { Resvg } = await import('@resvg/resvg-js')
 const png = (svg: string, size: number) => new Resvg(svg, { fitTo: { mode: 'width', value: size } }).render().asPng()
-write('logo.svg', logo(onDark))
-write('logo-light.svg', logo(onLight))
-write('icon.svg', tile(28, 1.1))
-write('icons/favicon-32x32.png', png(tile(28, 1.2), 32))
-write('icons/favicon-96x96.png', png(tile(28, 1.1), 96))
-write('icons/pwa-192x192.png', png(tile(28, 1.05), 192))
-write('icons/pwa-512x512.png', png(tile(28, 1.05), 512))
-write('icons/maskable-512x512.png', png(tile(0, 0.75), 512))   // edge to edge, robot in the safe zone
-write('apple-touch-icon.png', png(tile(0, 0.9), 180))           // iOS rounds the corners itself
+write('logo.svg', svg(mark(lab.accent.dark), CROP))
+write('logo-light.svg', svg(mark(lab.accent.light), CROP))
+write('icon.svg', svg(mark(TAB), CROP))
+write('icons/favicon-32x32.png', png(svg(mark(TAB), CROP), 32))
+write('icons/favicon-96x96.png', png(svg(mark(TAB), CROP), 96))
+write('icons/pwa-192x192.png', png(tile(28, 0.9), 192))
+write('icons/pwa-512x512.png', png(tile(28, 0.9), 512))
+write('icons/maskable-512x512.png', png(tile(0, 0.65), 512))   // edge to edge, mark in the safe zone
+write('apple-touch-icon.png', png(tile(0, 0.8), 180))           // iOS rounds the corners itself
 
 // The site's own link preview: the course number big, in the same style as the experiments' previews
 if (!existsSync(join(pub, 'og.png'))) {
