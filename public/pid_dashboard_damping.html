@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PID Lab - Balancing Robot (Damping)</title>
+<style>
+  :root{
+    --bg:#0f1419; --card:#182029; --line:#263241; --text:#e6edf3; --muted:#8b98a5;
+    --p:#ff7a59; --i:#f5c542; --d:#4fc3f7; --angle:#7ee787; --sp:#c9d1d9; --out:#d2a8ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line)}
+  header h1{font-size:20px;margin:0;font-weight:650}
+  header .tag{color:var(--muted);font-size:13px}
+  .spacer{flex:1}
+  button{font:inherit;border:1px solid var(--line);background:#222d39;color:var(--text);
+    padding:8px 14px;border-radius:8px;cursor:pointer}
+  button:hover{background:#2b3846}
+  button.primary{background:#2f81f7;border-color:#2f81f7}
+  button.go{background:#238636;border-color:#238636;font-weight:600;min-width:150px}
+  button.stop{background:#da3633;border-color:#da3633;font-weight:600;min-width:150px}
+  .dot{width:10px;height:10px;border-radius:50%;background:#da3633;display:inline-block}
+  .dot.on{background:#3fb950}
+  main{display:grid;grid-template-columns:340px 1fr;gap:16px;padding:16px 22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .card h2{font-size:14px;margin:0 0 12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .slider{margin-bottom:18px}
+  .slider .top{display:flex;justify-content:space-between;align-items:baseline}
+  .slider label{font-weight:650;font-size:16px}
+  .slider .val{font-variant-numeric:tabular-nums;font-size:20px;font-weight:700}
+  .slider .hint{color:var(--muted);font-size:12.5px;margin:2px 0 6px}
+  input[type=range]{width:100%;accent-color:var(--c)}
+  .presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .presets button{font-size:13px;text-align:left;padding:8px 10px}
+  .presets small{display:block;color:var(--muted);font-size:11.5px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .stat .k{color:var(--muted);font-size:12px}
+  .stat .v{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+  .chartwrap{position:relative}
+  canvas{width:100%;display:block;border-radius:8px;background:#11181f}
+  .legend{display:flex;gap:16px;font-size:13px;color:var(--muted);margin:8px 0 0;flex-wrap:wrap}
+  .legend span::before{content:"";display:inline-block;width:14px;height:3px;margin-right:6px;
+    vertical-align:middle;background:var(--c)}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .explain{font-size:13.5px;line-height:1.5;color:#c9d1d9}
+  .explain b.p{color:var(--p)} .explain b.i{color:var(--i)} .explain b.d{color:var(--d)}
+  .warn{background:#3d1d1d;border:1px solid #da3633;color:#ffb4ab;padding:10px 14px;border-radius:8px;
+    margin:12px 22px 0;display:none}
+  .bar{height:10px;background:#11181f;border-radius:5px;position:relative;overflow:hidden;margin-top:6px}
+  .bar i{position:absolute;top:0;bottom:0;background:var(--out)}
+  .bar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--muted)}
+  .fallen{color:#ff7b72}
+  @media(max-width:900px){main{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>PID Lab</h1><span class="tag">ESP32 balancing robot</span>
+  <div class="spacer"></div>
+  <span class="dot" id="dot"></span><span id="status" class="tag">Not connected</span>
+  <button class="primary" id="connect">Connect robot</button>
+</header>
+<div class="warn" id="warn">This browser has no Web Serial. Open this page in Google Chrome or Microsoft Edge on a laptop.</div>
+
+<main>
+  <!-- ===== left: controls ===== -->
+  <section>
+    <div class="card" style="margin-bottom:16px">
+      <div class="row">
+        <button class="go" id="enable" disabled>START motors</button>
+        <button id="zero" disabled title="Hold the robot balanced, then press">Set upright = 0</button>
+      </div>
+      <div class="tag" style="margin-top:8px">Space bar = emergency stop</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2>Gains</h2>
+      <div class="slider" style="--c:var(--p)">
+        <div class="top"><label style="color:var(--p)">P  ·  Proportional</label><span class="val" id="kpv"></span></div>
+        <div class="hint">Pushes back based on how far it is tilted.</div>
+        <input type="range" id="kp" min="0" max="80" step="0.5" value="20">
+      </div>
+      <div class="slider" style="--c:var(--i)">
+        <div class="top"><label style="color:var(--i)">I  ·  Integral</label><span class="val" id="kiv"></span></div>
+        <div class="hint">Fixes a small lean that stays for a long time.</div>
+        <input type="range" id="ki" min="0" max="200" step="1" value="0">
+      </div>
+      <div class="slider" style="--c:var(--d)">
+        <div class="top"><label style="color:var(--d)">D  ·  Derivative</label><span class="val" id="kdv"></span></div>
+        <div class="hint">Brakes based on how fast it is falling.</div>
+        <input type="range" id="kd" min="0" max="3" step="0.02" value="0.6">
+      </div>
+      <div class="slider" style="--c:var(--sp)">
+        <div class="top"><label>Setpoint trim</label><span class="val" id="spv"></span></div>
+        <div class="hint">Moves the target angle. Robot drifts? Nudge this.</div>
+        <input type="range" id="sp" min="-10" max="10" step="0.1" value="0">
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2>Stay in place (encoders)</h2>
+      <div class="slider" style="--c:#7ee787">
+        <div class="top"><label>Kv · speed</label><span class="val" id="kvv"></span></div>
+        <div class="hint">Stops it rolling away. Higher = stops faster.</div>
+        <input type="range" id="kv" min="0" max="5" step="0.1" value="1">
+      </div>
+      <div class="slider" style="--c:#7ee787">
+        <div class="top"><label>Kx · position</label><span class="val" id="kxv"></span></div>
+        <div class="hint">Brings it back to its start spot. Too high = slow rocking.</div>
+        <input type="range" id="kx" min="0" max="2" step="0.05" value="0.2">
+      </div>
+      <div class="slider" style="--c:#d2a8ff">
+        <div class="top"><label>Drive speed</label><span class="val" id="mvv"></span></div>
+        <div class="hint">0 = stand still. + forward, − backward (encoder counts/s).</div>
+        <input type="range" id="mv" min="-400" max="400" step="10" value="0">
+      </div>
+      <button id="stophere">Stop here (speed 0)</button>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2>Experiments</h2>
+      <div class="presets">
+        <button data-p="0"  data-i="0"  data-d="0">1. Nothing<small>It just falls</small></button>
+        <button data-p="20" data-i="0"  data-d="0">2. Only P<small>Wobbles back and forth</small></button>
+        <button data-p="70" data-i="0"  data-d="0">3. Too much P<small>Shakes hard</small></button>
+        <button data-p="20" data-i="0"  data-d="0.6">4. P + D<small>Calm and steady</small></button>
+        <button data-p="20" data-i="40" data-d="0.6">5. P + I + D<small>Holds its position better</small></button>
+        <button data-p="20" data-i="0"  data-d="2.5">6. Too much D<small>Buzzes / jitters</small></button>
+      </div>
+    </div>
+
+    <div class="card explain">
+      <h2>How it works</h2>
+      Motor power = <b class="p">P</b> + <b class="i">I</b> + <b class="d">D</b><br><br>
+      <b class="p">P = Kp × tilt</b><br>Tilted more → push harder.<br><br>
+      <b class="i">I = Ki × (tilt added up over time)</b><br>Small lean for a long time → slowly pushes more.<br><br>
+      <b class="d">D = Kd × falling speed</b><br>Falling fast → brake early, stops overshoot.
+    </div>
+  </section>
+
+  <!-- ===== right: live data ===== -->
+  <section>
+    <div class="stats">
+      <div class="stat"><div class="k">Tilt angle</div><div class="v" id="sAngle">--</div></div>
+      <div class="stat"><div class="k">Error (tilt − target)</div><div class="v" id="sErr">--</div></div>
+      <div class="stat"><div class="k">Motor power</div><div class="v" id="sOut">--</div>
+        <div class="bar"><i id="outbar"></i></div></div>
+      <div class="stat"><div class="k">Drift from start</div><div class="v" id="sEnc">--</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div class="row"><h2 style="margin:0">Tilt angle (°)</h2><div class="spacer"></div>
+        <button id="pause">Pause graph</button></div>
+      <div class="chartwrap" style="margin-top:10px"><canvas id="c1" height="260"></canvas></div>
+      <div class="legend"><span style="--c:var(--angle)">Tilt</span><span style="--c:var(--sp)">Target</span></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2>Damping check (is the PID in a good zone?)</h2>
+      <div class="stats" style="margin-bottom:10px">
+        <div class="stat"><div class="k">Damping ζ (zeta)</div><div class="v" id="sZeta">--</div></div>
+        <div class="stat"><div class="k">Predicted overshoot</div><div class="v" id="sOS">--</div></div>
+        <div class="stat" style="grid-column:span 2"><div class="k">Behaviour</div><div class="v" style="font-size:18px" id="sZone">Push it gently</div></div>
+      </div>
+      <canvas id="c3" height="90"></canvas>
+      <div class="legend">
+        <span style="--c:#ff7b72">ζ&lt;0.3 shakes</span>
+        <span style="--c:#f5c542">0.3–0.5 rough</span>
+        <span style="--c:#3fb950">0.5–0.8 best</span>
+        <span style="--c:#f5c542">0.8–1 slow</span>
+        <span style="--c:#4fc3f7">&gt;1 sluggish</span>
+      </div>
+      <div class="explain" style="margin-top:8px">Test: while balanced, give it a gentle push and let go. The estimate is taken from the peaks of the error (tilt − target).</div>
+    </div>
+
+    <div class="card">
+      <h2>What each part is doing (motor power)</h2>
+      <canvas id="c2" height="260"></canvas>
+      <div class="legend">
+        <span style="--c:var(--p)">P part</span><span style="--c:var(--i)">I part</span>
+        <span style="--c:var(--d)">D part</span><span style="--c:var(--out)">Total</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+// ---------------- serial ----------------
+let port, writer, connected = false, enabled = false, paused = false;
+const $ = id => document.getElementById(id);
+if (!("serial" in navigator)) $("warn").style.display = "block";
+
+$("connect").onclick = async () => {
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+    const enc = new TextEncoderStream();
+    enc.readable.pipeTo(port.writable);
+    writer = enc.writable.getWriter();
+    connected = true;
+    $("dot").classList.add("on"); $("status").textContent = "Connected";
+    $("connect").textContent = "Connected"; $("connect").disabled = true;
+    $("enable").disabled = false; $("zero").disabled = false;
+    sendAll();
+    readLoop();
+  } catch (e) { $("status").textContent = "Connect failed: " + e.message; }
+};
+
+async function readLoop() {
+  const dec = new TextDecoderStream();
+  port.readable.pipeTo(dec.writable);
+  const reader = dec.readable.getReader();
+  let buf = "";
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += value;
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      handleLine(buf.slice(0, i).trim());
+      buf = buf.slice(i + 1);
+    }
+  }
+}
+
+function send(cmd) { if (connected) writer.write(cmd + "\n"); }
+
+// ---------------- data ----------------
+const N = 500;                         // 10 s at 50 Hz
+const hist = { a: [], sp: [], p: [], i: [], d: [], o: [] };
+let fallen = false;
+
+function handleLine(l) {
+  if (!l.startsWith("D,")) return;
+  const v = l.split(",").map(Number);
+  const [_, a, sp, p, i, d, o, eL, eR, f] = v;
+  fallen = f === 1;
+  if (!paused) {
+    for (const [k, x] of [["a", a], ["sp", sp], ["p", p], ["i", i], ["d", d], ["o", o]]) {
+      hist[k].push(x); if (hist[k].length > N) hist[k].shift();
+    }
+  }
+  $("sAngle").textContent = a.toFixed(1) + "°";
+  $("sErr").textContent = (a - sp).toFixed(1) + "°";
+  $("sOut").textContent = o.toFixed(0);
+  $("sEnc").textContent = v.length > 10 ? Math.round(v[10]) : Math.round((eL + eR) / 2);
+  const w = Math.min(Math.abs(o) / 255, 1) * 50;
+  $("outbar").style.left = (o >= 0 ? 50 : 50 - w) + "%"; $("outbar").style.width = w + "%";
+  $("sAngle").classList.toggle("fallen", fallen && enabled);
+  $("status").textContent = fallen && enabled ? "Fallen - stand it up to restart" : "Connected";
+}
+
+// ---------------- sliders ----------------
+const sliders = { kp: 1, ki: 0, kd: 2, sp: 1, kv: 1, kx: 2, mv: 0 };   // decimals shown
+function show(k) { $(k + "v").textContent = (+$(k).value).toFixed(sliders[k]); }
+let timers = {};
+for (const k in sliders) {
+  show(k);
+  $(k).oninput = () => {
+    show(k);
+    clearTimeout(timers[k]);
+    timers[k] = setTimeout(() => send(k + " " + $(k).value), 40);
+  };
+}
+function sendAll() { for (const k in sliders) send(k + " " + $(k).value); }
+
+document.querySelectorAll(".presets button").forEach(b => b.onclick = () => {
+  $("kp").value = b.dataset.p; $("ki").value = b.dataset.i; $("kd").value = b.dataset.d;
+  ["kp", "ki", "kd"].forEach(k => { show(k); send(k + " " + $(k).value); });
+});
+
+function setEnabled(on) {
+  enabled = on; send("en " + (on ? 1 : 0));
+  $("enable").textContent = on ? "STOP motors" : "START motors";
+  $("enable").className = on ? "stop" : "go";
+}
+$("enable").onclick = () => setEnabled(!enabled);
+$("zero").onclick = () => { send("zero"); $("sp").value = 0; show("sp"); };
+$("stophere").onclick = () => { $("mv").value = 0; show("mv"); send("mv 0"); };
+$("pause").onclick = () => { paused = !paused; $("pause").textContent = paused ? "Resume graph" : "Pause graph"; };
+document.addEventListener("keydown", e => {
+  if (e.code === "Space" && e.target.tagName !== "BUTTON") { e.preventDefault(); setEnabled(false); }
+});
+
+// ---------------- charts ----------------
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function setup(c) {
+  const r = window.devicePixelRatio || 1;
+  c.width = c.clientWidth * r; c.height = c.clientHeight * r;
+  const g = c.getContext("2d"); g.setTransform(r, 0, 0, r, 0, 0); return g;
+}
+function draw(c, series, range) {
+  const g = setup(c), W = c.clientWidth, H = c.clientHeight, L = 40;
+  g.clearRect(0, 0, W, H);
+  let max = range;
+  for (const s of series) for (const x of s.data) max = Math.max(max, Math.abs(x));
+  max = Math.ceil(max / 5) * 5;
+  const y = v => H / 2 - (v / max) * (H / 2 - 10);
+  // grid
+  g.font = "11px system-ui"; g.fillStyle = css("--muted"); g.strokeStyle = "#263241"; g.lineWidth = 1;
+  for (const v of [-max, -max / 2, 0, max / 2, max]) {
+    g.beginPath(); g.moveTo(L, y(v)); g.lineTo(W, y(v)); g.stroke();
+    g.fillText(v.toFixed(0), 4, y(v) + 4);
+  }
+  for (const s of series) {
+    g.strokeStyle = s.color; g.lineWidth = s.w || 2; g.setLineDash(s.dash || []);
+    g.beginPath();
+    s.data.forEach((v, i) => {
+      const x = L + (i / (N - 1)) * (W - L);
+      i ? g.lineTo(x, y(v)) : g.moveTo(x, y(v));
+    });
+    g.stroke(); g.setLineDash([]);
+  }
+}
+
+// ---------------- damping ----------------
+const ZONES = [[0,0.3,"#ff7b72"],[0.3,0.5,"#f5c542"],[0.5,0.8,"#3fb950"],[0.8,1,"#f5c542"],[1,1.5,"#4fc3f7"]];
+let zeta = null;
+
+function estimateZeta() {
+  const n = hist.a.length, W = 300;
+  const e = [];
+  for (let i = Math.max(0, n - W); i < n; i++) e.push(hist.a[i] - hist.sp[i]);
+  if (e.length < 10) return null;
+
+  // peaks of |error| above a noise floor
+  const peaks = [];
+  for (let i = 1; i < e.length - 1; i++) {
+    const m = Math.abs(e[i]);
+    if (m > 0.3 && m >= Math.abs(e[i-1]) && m > Math.abs(e[i+1]))
+      peaks.push({ m, s: Math.sign(e[i]) });
+  }
+  // real oscillation: last two peaks alternate sign and shrink
+  if (peaks.length >= 2) {
+    const [p1, p2] = peaks.slice(-2);
+    if (p1.s !== p2.s && p1.m > p2.m) {
+      const delta = Math.log(p1.m / p2.m);
+      return delta / Math.sqrt(4 * Math.PI * Math.PI + delta * delta);
+    }
+    return null;
+  }
+  // no oscillation after a real kick: overdamped / critically damped
+  let crossings = 0, maxAbs = 0;
+  for (let i = 1; i < e.length; i++) {
+    maxAbs = Math.max(maxAbs, Math.abs(e[i]));
+    if (Math.sign(e[i]) !== Math.sign(e[i-1]) && Math.abs(e[i]) > 0.3) crossings++;
+  }
+  return (crossings === 0 && maxAbs > 0.5) ? 1.0 : null;
+}
+
+function zoneLabel(z) {
+  if (z < 0.3) return "Shaking";
+  if (z < 0.5) return "Too wobbly";
+  if (z <= 0.8) return "Best zone";
+  if (z < 0.98) return "Near critical";
+  return "Overdamped / sluggish";
+}
+
+function drawGauge() {
+  const c = $("c3"), g = setup(c), W = c.clientWidth, H = c.clientHeight;
+  g.clearRect(0, 0, W, H);
+  const X = z => 10 + (Math.min(z, 1.5) / 1.5) * (W - 20);
+  for (const [a, b, col] of ZONES) {
+    g.globalAlpha = 0.35; g.fillStyle = col;
+    g.fillRect(X(a), 30, X(b) - X(a), 24);
+  }
+  g.globalAlpha = 1; g.fillStyle = css("--muted"); g.font = "11px system-ui";
+  for (const v of [0, 0.5, 1, 1.5]) g.fillText(v.toFixed(1), X(v) - 8, 72);
+  if (zeta !== null) { g.fillStyle = "#ffffff"; g.fillRect(X(zeta) - 2, 22, 4, 40); }
+}
+
+function updateDamping() {
+  zeta = estimateZeta();
+  if (zeta === null) {
+    $("sZeta").textContent = "--"; $("sOS").textContent = "--";
+    $("sZone").textContent = "Push it gently";
+    return;
+  }
+  const os = zeta < 1 ? Math.exp(-Math.PI * zeta / Math.sqrt(1 - zeta * zeta)) * 100 : 0;
+  $("sZeta").textContent = zeta.toFixed(2);
+  $("sOS").textContent = os.toFixed(0) + "%";
+  $("sZone").textContent = zoneLabel(zeta);
+}
+
+// ---------------- frame loop ----------------
+function frame() {
+  draw($("c1"), [
+    { data: hist.sp, color: css("--sp"), dash: [6, 5], w: 1.5 },
+    { data: hist.a, color: css("--angle"), w: 2.5 },
+  ], 10);
+  draw($("c2"), [
+    { data: hist.p, color: css("--p") }, { data: hist.i, color: css("--i") },
+    { data: hist.d, color: css("--d") }, { data: hist.o, color: css("--out"), w: 2.5 },
+  ], 50);
+  updateDamping();
+  drawGauge();
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+</body>
+</html>
